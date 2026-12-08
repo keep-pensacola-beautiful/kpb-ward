@@ -16,6 +16,11 @@ function getMonthText(monthNum: number): string {
  * @returns
  */
 export function getFormattedDate(date: string): string {
-    const dateParts: string[] = date.split('-');
-    return `${getMonthText(Number(dateParts[1]))} ${dateParts[2]}, ${dateParts[0]}`;
+    if (/\d{4}-\d{2}-\d{2}/.test(date)) {
+        const dateParts: string[] = date.split('-');
+        return `${getMonthText(Number(dateParts[1]))} ${Number(dateParts[2])}, ${dateParts[0]}`;
+    } else {
+        console.error('Invalid date format provided to getFormattedDate.');
+        return '';
+    }
 }

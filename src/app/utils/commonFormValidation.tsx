@@ -16,7 +16,7 @@ export function isFormDataEntryValueNullOrBlank(value: FormDataEntryValue | null
  * @param valueArray 
  * @returns true if null or empty
  */
-export function isFormDataEntryValueArrayNullOrEmpty(valueArray: FormDataEntryValue[]): boolean {
+export function isFormDataEntryValueArrayNullOrEmpty(valueArray: FormDataEntryValue[] | null): boolean {
     return valueArray === null || valueArray.length === 0;
 }
 
