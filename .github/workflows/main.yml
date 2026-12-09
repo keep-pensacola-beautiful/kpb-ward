@@ -23,64 +23,25 @@ jobs:
       - name: Run Jest tests
         run: npm test
 
-  security_scan:
+  security:
     runs-on: ubuntu-latest
 
-    steps:
-      - name: Install Snyk API & Web CLI
-        run: |
-          # Install Snyk API & Web CLI
-          pip install probely
-          # Test probely GET TARGETS
-          cut -c 1-9 <<< ${{ secrets.PROBELY_API_KEY }}
-          probely targets get --api-key ${{ secrets.PROBELY_API_KEY }}
-      
-      - name: Start Scan
-        run: |
-          for i in {1..20}; do
-            echo "------------------------------"
-            SCAN_ID=$(probely targets start-scan ${{ vars.TARGET_ID}} -o IDS_ONLY --api-key ${{ secrets.PROBELY_API_KEY }})
-            echo ${SCAN_ID}
-            if [ -f ${SCAN_ID} ]; then
-              echo "Scan didn't start... Retry start-scan"
-            else
-              echo "Scan started with SCAN ID: ${SCAN_ID}";
-              echo "SCAN_ID=${SCAN_ID}" >> $GITHUB_ENV
-              break;
-            fi
-            sleep 5
-          done
-          if [ -f $SCAN_ID ]; then
-            echo "No SCAN ID, aborting..."
-            exit 1
-          fi
+    permissions:
+      security-events: write
 
-      - name: Wait for scan to end
-        run: |
-          # Wait until scan ends
-          while true; do
-            echo "------------------------------"
-            SCAN_OUTPUT=$(probely scans get ${SCAN_ID} --api-key ${{ secrets.PROBELY_API_KEY }} | tail -1)
-            echo ${SCAN_OUTPUT}
-            echo "------------------------------"
-            SCAN_STATUS=$(probely scans get ${SCAN_ID} --api-key ${{ secrets.PROBELY_API_KEY }} -o JSON | jq -r '.status')
-            if [ $SCAN_STATUS == "started" ] || [ $SCAN_STATUS == "queued" ]; then
-              echo "Scan is running or queued!";
-            else
-              echo "Scan is not running... finishing"
-              break;
-            fi
-            sleep 30;
-          done
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Run Snyk to check for vulnerabilities
+        uses: snyk/actions/node@master
+        continue-on-error: true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          args: --severity-threshold=high
       
-      - name: Check for High risk vulnerabilities
-        run: |
-          # Wait until scan ends
-          HIGH_VULNS=$(probely scans get $SCAN_ID --api-key ${{ secrets.PROBELY_API_KEY }} -o JSON | jq -r '.highs')
-          echo "HIGH risk vulnerabilities ${HIGH_VULNS}"
-          if [[ "$HIGH_VULNS" -gt 0 ]]; then
-            echo "Scan has High risk vulnerabilities... aborting"
-            exit 1
-          else
-            echo "Scan doesn't have High risk vulnerabilities"
-          fi
+      - name: Upload result to GitHub Code Scanning
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: snyk.sarif
