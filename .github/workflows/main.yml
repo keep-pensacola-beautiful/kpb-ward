@@ -32,6 +32,7 @@ jobs:
           # Install Snyk API & Web CLI
           pip install probely
           # Test probely GET TARGETS
+          cut -c 1-9 <<< ${{ secrets.PROBELY_API_KEY }}
           probely targets get --api-key ${{ secrets.PROBELY_API_KEY }}
       
       - name: Start Scan
